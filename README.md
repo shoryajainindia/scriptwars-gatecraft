@@ -186,10 +186,11 @@ When deleting a gate (e.g., `g_3` with 3 connected wires), cleanup executes acro
 
 ## Screenshots / Demo
 
-> Add a screenshot or short GIF of:
-> 1. **SR-Latch** preset showing `Q=1, Q'=0` and live wire highlights
-> 2. **Clock Oscillator** preset animating in the **Timing Diagram**
-> 3. **Full Adder** or custom wired circuit after JSON Export/Import
+![GateCraft — SR-Latch Preset (Purple · Black · White Theme)](./screenshots/preview.png)
+
+*Live capture from `https://shoryajainindia.github.io/scriptwars-gatecraft/` showing the SR-Latch set to `Q = 1, Q' = 0` at Tick 4 with illuminated energized cables and the live Logic Analyzer timing diagram.*
+
+> **Try it live:** Toggle `S`/`R` switches, hit **Play** or **Step**, click **3D View** (`V`) to orbit the extruded PCB slab, or switch between **Purple · Black · White**, **Burgundy · Black**, and **Light** themes in the top toolbar.
 
 ---
 
