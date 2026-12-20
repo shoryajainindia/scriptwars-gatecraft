@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en" data-theme="purple">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GateCraft — 3D Digital Logic Simulator</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Ambient Studio Lighting Layer -->
+  <div class="ambient-scene" aria-hidden="true">
+    <span class="ambient-orb orb-emerald"></span>
+    <span class="ambient-orb orb-cyan"></span>
+    <span class="ambient-orb orb-indigo"></span>
+  </div>
+
+  <div class="app-shell">
+    <!-- Floating Glassmorphic IDE Toolbar -->
+    <header class="topbar" role="banner">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 8h5M2 16h5M7 5h5a7 7 0 0 1 0 14H7V5zM19 12h3" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">GateCraft</span>
+          <span class="brand-tag">3D CAD &amp; PCB LAB</span>
+        </div>
+      </div>
+
+      <!-- Preset Controls -->
+      <div class="toolbar-group" aria-label="Circuit Presets">
+        <label class="sr-only" for="preset-select">Load circuit preset</label>
+        <select id="preset-select" class="tool-select" title="Choose a demo circuit">
+          <option value="sr-latch">Preset: SR-Latch (2-Gate NOR)</option>
+          <option value="half-adder">Preset: Half Adder</option>
+          <option value="full-adder">Preset: Full Adder</option>
+          <option value="clock-oscillator">Preset: Clock Oscillator</option>
+        </select>
+        <button id="btn-load-preset" class="btn btn-secondary" type="button" title="Load selected preset circuit">
+          Load
+        </button>
+      </div>
+
+      <!-- Simulation Engine Controls -->
+      <div class="toolbar-group sim-controls" aria-label="Simulation Controls">
+        <button id="btn-play-pause" class="btn btn-primary" type="button" aria-pressed="false" title="Play / Pause simulation (Space)">
+          <span class="btn-icon" aria-hidden="true">▶</span>
+          <span class="btn-label">Play</span>
+        </button>
+        <button id="btn-step" class="btn btn-secondary" type="button" title="Advance one double-buffered tick (S)">
+          <span class="btn-icon" aria-hidden="true">⏭</span>
+          <span class="btn-label">Step</span>
+        </button>
+        <button id="btn-reset-ticks" class="btn btn-ghost" type="button" title="Reset tick counter and timing trace">
+          Reset
+        </button>
+        <div class="speed-control" title="Simulation clock rate">
+          <label for="speed-slider" class="speed-label">Speed</label>
+          <input id="speed-slider" type="range" min="1" max="30" step="1" value="6" />
+          <output id="speed-output" class="speed-value" for="speed-slider">6 Hz</output>
+        </div>
+      </div>
+
+      <!-- View, History & File Actions -->
+      <div class="toolbar-group" aria-label="View, Edit, and File Controls">
+        <button id="btn-view-3d" class="btn btn-3d" type="button" aria-pressed="false" title="Toggle interactive 3D Bench orbit view (V)">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2l8.5 5v10L12 22l-8.5-5V7L12 2z" />
+            <path d="M12 22V12M20.5 7L12 12 3.5 7" />
+          </svg>
+          <span>3D View</span>
+        </button>
+        <button id="btn-undo" class="btn btn-icon-only" type="button" disabled title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+        <button id="btn-redo" class="btn btn-icon-only" type="button" disabled title="Redo (Ctrl+Y)" aria-label="Redo">↷</button>
+        <button id="btn-timing-toggle" class="btn btn-secondary" type="button" aria-pressed="true" title="Toggle live square-wave timing diagram">
+          Scope
+        </button>
+        <button id="btn-export-json" class="btn btn-secondary" type="button" title="Export circuit as JSON file">
+          Export
+        </button>
+        <button id="btn-import-json" class="btn btn-secondary" type="button" title="Import circuit from JSON file">
+          Import
+        </button>
+        <input id="file-import-input" type="file" accept=".json,application/json" hidden />
+        <button id="btn-clear" class="btn btn-danger-ghost" type="button" title="Clear all gates and wires">
+          Clear
+        </button>
+      </div>
+
+      <!-- Theme Switcher -->
+      <div id="theme-switcher" class="theme-switcher" role="group" aria-label="Color theme">
+        <button class="theme-pill is-active" type="button" data-theme-value="purple" aria-pressed="true" aria-label="Purple theme" title="Purple, Black &amp; White theme">
+          <span class="theme-swatch swatch-purple" aria-hidden="true"></span>
+          <span class="theme-label">Purple</span>
+        </button>
+        <button class="theme-pill" type="button" data-theme-value="burgundy" aria-pressed="false" aria-label="Burgundy theme" title="Burgundy &amp; Black theme">
+          <span class="theme-swatch swatch-burgundy" aria-hidden="true"></span>
+          <span class="theme-label">Burgundy</span>
+        </button>
+        <button class="theme-pill" type="button" data-theme-value="light" aria-pressed="false" aria-label="Light theme" title="Daylight Pearl theme">
+          <span class="theme-swatch swatch-light" aria-hidden="true"></span>
+          <span class="theme-label">Light</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Spatial Workbench -->
+    <div class="workbench">
+      <!-- Left Glass Component Palette -->
+      <aside class="palette" aria-label="Component Palette">
+        <div class="panel-header">
+          <h2 class="panel-title">Components</h2>
+          <span class="panel-hint">Click or drag</span>
+        </div>
+
+        <div class="palette-scroll" id="palette-list"></div>
+
+        <div class="palette-footer">
+          <div class="legend-row">
+            <span class="signal-dot high" aria-hidden="true"></span>
+            <span>HIGH (1) — energized line</span>
+          </div>
+          <div class="legend-row">
+            <span class="signal-dot low" aria-hidden="true"></span>
+            <span>LOW (0) — ground line</span>
+          </div>
+          <p class="palette-tip">
+            Wire: <strong>OUT</strong> (right) → <strong>IN</strong> (left). Click any cable to remove it.
+          </p>
+        </div>
+      </aside>
+
+      <!-- Center 3D PCB Workspace + Logic Analyzer Scope -->
+      <main class="stage-column">
+        <div class="stage-viewport" id="stage-viewport" tabindex="0" aria-label="Fixed-grid 3D digital circuit board">
+          <div class="board-stage" id="board-stage">
+            <div class="board-scale-wrap" id="board-scale-wrap">
+              <div class="board" id="board" data-board-width="1600" data-board-height="960">
+                <!-- Extruded 3D PCB slab walls (revealed in 3D Bench mode) -->
+                <div class="pcb-slab-shadow" aria-hidden="true"></div>
+                <div class="pcb-edge pcb-edge-front" aria-hidden="true"></div>
+                <div class="pcb-edge pcb-edge-right" aria-hidden="true"></div>
+
+                <!-- PCB Corner Brass Standoffs & Silkscreen -->
+                <span class="pcb-screw tl" aria-hidden="true"></span>
+                <span class="pcb-screw tr" aria-hidden="true"></span>
+                <span class="pcb-screw bl" aria-hidden="true"></span>
+                <span class="pcb-screw br" aria-hidden="true"></span>
+                <div class="pcb-silkscreen" aria-hidden="true">
+                  <span>GATECRAFT PCB · REV 2.6</span>
+                  <span>DOUBLE-BUFFERED TICK CORE</span>
+                </div>
+
+                <!-- Multi-layer 3D SVG Optical Fiber Wire Layer -->
+                <svg
+                  id="wire-layer"
+                  class="wire-layer"
+                  width="1600"
+                  height="960"
+                  viewBox="0 0 1600 960"
+                  aria-label="Circuit wire connections"
+                >
+                  <defs>
+                    <linearGradient id="high-core-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stop-color="#059669" />
+                      <stop offset="50%" stop-color="#10b981" />
+                      <stop offset="100%" stop-color="#0d9488" />
+                    </linearGradient>
+                    <linearGradient id="high-core-grad-purple" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stop-color="#7c3aed" />
+                      <stop offset="50%" stop-color="#d8b4fe" />
+                      <stop offset="100%" stop-color="#a855f7" />
+                    </linearGradient>
+                    <linearGradient id="high-core-grad-burgundy" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stop-color="#9f1239" />
+                      <stop offset="50%" stop-color="#fb7185" />
+                      <stop offset="100%" stop-color="#be123c" />
+                    </linearGradient>
+                    <linearGradient id="low-sheath-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stop-color="#94a3b8" />
+                      <stop offset="50%" stop-color="#64748b" />
+                      <stop offset="100%" stop-color="#475569" />
+                    </linearGradient>
+                    <filter id="high-glow" x="-25%" y="-25%" width="150%" height="150%">
+                      <feGaussianBlur stdDeviation="2.6" result="blur" />
+                      <feColorMatrix in="blur" type="matrix" values="0 0 0 0 0.02  0 0 0 0 0.68  0 0 0 0 0.45  0 0 0 0.52 0" result="emeraldBlur" />
+                      <feMerge>
+                        <feMergeNode in="emeraldBlur" />
+                        <feMergeNode in="SourceGraphic" />
+                      </feMerge>
+                    </filter>
+                    <filter id="high-glow-purple" x="-30%" y="-30%" width="160%" height="160%">
+                      <feGaussianBlur stdDeviation="3.1" result="blur" />
+                      <feColorMatrix in="blur" type="matrix" values="0 0 0 0 0.66  0 0 0 0 0.33  0 0 0 0 0.97  0 0 0 0.72 0" result="purpleBlur" />
+                      <feMerge>
+                        <feMergeNode in="purpleBlur" />
+                        <feMergeNode in="SourceGraphic" />
+                      </feMerge>
+                    </filter>
+                    <filter id="high-glow-burgundy" x="-30%" y="-30%" width="160%" height="160%">
+                      <feGaussianBlur stdDeviation="3.1" result="blur" />
+                      <feColorMatrix in="blur" type="matrix" values="0 0 0 0 0.88  0 0 0 0 0.14  0 0 0 0 0.32  0 0 0 0.72 0" result="burgundyBlur" />
+                      <feMerge>
+                        <feMergeNode in="burgundyBlur" />
+                        <feMergeNode in="SourceGraphic" />
+                      </feMerge>
+                    </filter>
+                    <filter id="danger-glow" x="-25%" y="-25%" width="150%" height="150%">
+                      <feGaussianBlur stdDeviation="2.4" result="blur" />
+                      <feColorMatrix in="blur" type="matrix" values="0 0 0 0 0.88  0 0 0 0 0.11  0 0 0 0 0.28  0 0 0 0.48 0" result="roseBlur" />
+                      <feMerge>
+                        <feMergeNode in="roseBlur" />
+                        <feMergeNode in="SourceGraphic" />
+                      </feMerge>
+                    </filter>
+                  </defs>
+                  <g id="wires-group"></g>
+                  <path id="wire-preview" class="wire-preview" d="" hidden />
+                </svg>
+
+                <!-- Pure DOM Extruded 3D Silicon Gate Layer -->
+                <div id="gate-layer" class="gate-layer"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Floating Glass HUD inside Stage -->
+          <div class="canvas-hud">
+            <div id="wiring-banner" class="wiring-banner" role="status" aria-live="polite" hidden>
+              <span class="wiring-pulse" aria-hidden="true"></span>
+              <span id="wiring-banner-text">Select an input pin to connect</span>
+              <button id="btn-cancel-wire" class="btn-chip" type="button">Esc</button>
+            </div>
+
+            <div id="orbit-banner" class="orbit-banner" hidden>
+              <span class="orbit-dot" aria-hidden="true"></span>
+              <span>3D Bench · Drag to orbit</span>
+              <button id="btn-exit-3d" class="btn-chip" type="button">2D Edit</button>
+            </div>
+
+            <div class="zoom-bar" aria-label="Zoom controls">
+              <button id="btn-zoom-out" class="zoom-btn" type="button" aria-label="Zoom out">−</button>
+              <button id="btn-zoom-reset" class="zoom-readout" type="button" title="Reset zoom to 100%">100%</button>
+              <button id="btn-zoom-in" class="zoom-btn" type="button" aria-label="Zoom in">+</button>
+              <button id="btn-zoom-fit" class="zoom-btn zoom-fit" type="button" title="Center and fit circuit">Fit</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Phosphor Glass Logic-Analyzer Timing Diagram -->
+        <section id="timing-drawer" class="timing-drawer" aria-label="Live Timing Diagram">
+          <div class="timing-header">
+            <div class="timing-title-group">
+              <span class="scope-led" aria-hidden="true"></span>
+              <h2 class="panel-title">Logic Analyzer · Timing Diagram</h2>
+              <span class="timing-subtitle">64-tick double-buffered capture</span>
+            </div>
+            <div class="timing-actions">
+              <span id="timing-hover-readout" class="timing-readout">Hover waveform to inspect tick</span>
+              <button id="btn-timing-clear" class="btn btn-ghost btn-sm" type="button">Clear Trace</button>
+            </div>
+          </div>
+          <div class="timing-body">
+            <canvas id="timing-canvas" aria-label="Square-wave signal trace canvas"></canvas>
+            <div id="timing-empty" class="timing-empty" hidden>
+              Add a Toggle, Clock, or LED (or enable "Watch" in the inspector) to plot waveforms.
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Right Glass Inspector Panel -->
+      <aside class="inspector" id="inspector" aria-label="Component Inspector">
+        <div class="panel-header">
+          <h2 class="panel-title">Inspector</h2>
+          <span id="inspector-badge" class="panel-badge">Idle</span>
+        </div>
+
+        <div id="inspector-content" class="inspector-content"></div>
+      </aside>
+    </div>
+
+    <!-- Frosted Status Footer -->
+    <footer class="statusbar" role="contentinfo">
+      <div class="status-metrics">
+        <span class="status-item">
+          <span id="status-sim-dot" class="status-dot paused" aria-hidden="true"></span>
+          <strong id="status-sim-text">PAUSED</strong>
+        </span>
+        <span class="status-sep" aria-hidden="true">|</span>
+        <span class="status-item">Tick <strong id="status-tick">0</strong></span>
+        <span class="status-sep" aria-hidden="true">|</span>
+        <span class="status-item"><strong id="status-gates">0</strong> Gates</span>
+        <span class="status-sep" aria-hidden="true">|</span>
+        <span class="status-item"><strong id="status-wires">0</strong> Wires</span>
+        <span class="status-sep" aria-hidden="true">|</span>
+        <span id="status-storage" class="status-item status-muted">Auto-save ready</span>
+      </div>
+      <div class="status-shortcuts">
+        <kbd>Space</kbd> Play
+        <kbd>S</kbd> Step
+        <kbd>V</kbd> 3D View
+        <kbd>Del</kbd> Delete
+        <kbd>Ctrl+Z</kbd> Undo
+      </div>
+    </footer>
+  </div>
+
+  <!-- Non-blocking Toast Notifications -->
+  <div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Clear Board Confirmation Modal -->
+  <div id="confirm-modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-desc">
+      <h3 id="confirm-title" class="modal-title">Clear workspace?</h3>
+      <p id="confirm-desc" class="modal-desc">
+        This removes all gates and wires from the board. You can restore them immediately with Undo (Ctrl+Z).
+      </p>
+      <div class="modal-actions">
+        <button id="btn-confirm-cancel" class="btn btn-secondary" type="button">Cancel</button>
+        <button id="btn-confirm-ok" class="btn btn-danger" type="button">Clear Board</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Zero-dependency modular Vanilla JS (works on http(s):// and file://) -->
+  <script src="./js/constants.js" defer></script>
+  <script src="./js/engine.js" defer></script>
+  <script src="./js/presets.js" defer></script>
+  <script src="./js/history.js" defer></script>
+  <script src="./js/storage.js" defer></script>
+  <script src="./js/timing.js" defer></script>
+  <script src="./js/theme.js" defer></script>
+  <script src="./js/app.js" defer></script>
+</body>
+</html>
