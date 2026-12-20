@@ -1,5 +1,7 @@
 # GateCraft — Digital Logic Simulator (Pure Vanilla JS)
 
+**[Live Demo → shoryajainindia.github.io/scriptwars-gatecraft](https://shoryajainindia.github.io/scriptwars-gatecraft/)**
+
 A fixed-grid digital logic circuit simulator built with **100% Pure Vanilla HTML, CSS, and JavaScript**—zero frameworks, zero external libraries, zero network requests, and zero build steps.
 
 > **Script Wars 2026 · Task #05 (`GATECRAFT.JS`)**
